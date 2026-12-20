@@ -77,7 +77,8 @@ const handleClick = (status: boolean) => {
 .editor-notifications {
   position: relative;
   display: flex;
-  flex-direction: row;
+  align-items: center;
+  gap: 8px;
   max-height: 100px;
   margin-top: 4px;
   background: var(--notificationPrimaryBg);
@@ -97,8 +98,11 @@ const handleClick = (status: boolean) => {
 .msg {
   font-size: 13px;
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .controls {
+  flex: none;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -107,13 +111,15 @@ const handleClick = (status: boolean) => {
     flex-direction: row;
   }
   & .inline-button:not(:last-child) {
-    margin-right: 3px;
+    margin-right: 4px;
+    padding: 0 8px;
   }
   & .inline-button {
     display: flex;
     justify-content: center;
     align-items: center;
-    width: 24px;
+    min-width: 24px;
+    white-space: nowrap;
     height: 24px;
     font-size: 12px;
     border: 1px solid rgba(255, 255, 255, 0.1);

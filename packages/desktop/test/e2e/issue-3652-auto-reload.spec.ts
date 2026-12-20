@@ -38,7 +38,9 @@ test.describe('Issue #3652 — reloading a file changed on disk', () => {
   })
 
   test('a tab with unsaved edits asks before discarding them', async() => {
-    const { app, page, filePath } = await launchWithMarkdown('from marktext\n')
+    const { app, page, filePath } = await launchWithMarkdown('from marktext\n', {
+      preferences: { language: 'zh-CN', autoSave: false }
+    })
     await page.waitForTimeout(500)
 
     await typeIntoEditor(page, ' edited here')
@@ -52,6 +54,16 @@ test.describe('Issue #3652 — reloading a file changed on disk', () => {
 
     expect(await editorText(page)).toContain('edited here')
 
+    const confirm = page.locator('.editor-notifications').getByRole('button', { name: '确定' })
+    await expect(confirm).toBeVisible()
+    const lines = await confirm.evaluate(button => {
+      const label = document.createRange()
+      label.selectNodeContents(button)
+      return label.getClientRects().length
+    })
+    expect(lines).toBe(1)
+    await confirm.click()
+    await expect.poll(() => editorText(page)).toContain('from another editor')
     await app.close()
   })
 })

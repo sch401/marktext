@@ -1701,8 +1701,10 @@ const handleResetPaddingBottom = () => {
 
 const handleLanguageChanged = (newLocale?: unknown) => {
   if (editor.value) {
-    const locale = typeof newLocale === 'string' ? newLocale : language.value
-    editor.value.locale(getMuyaLocale(locale))
+    const locale = getMuyaLocale(typeof newLocale === 'string' ? newLocale : language.value)
+    // Reapplying the constructor locale would rebuild every block during startup.
+    if (editor.value.i18n.lang === locale.name) return
+    editor.value.locale(locale)
     editorStore.REFRESH_TOC(editor.value.getTOC())
   }
 }

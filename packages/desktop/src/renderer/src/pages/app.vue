@@ -39,10 +39,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { computed, watch, onMounted, onUnmounted, ref } from 'vue'
 import { useMainStore } from '@/store'
 import { storeToRefs } from 'pinia'
-import { addStyles, addThemeStyle, addCustomStyle, type AddStylesOptions } from '@/util/theme'
+import { addStyles, addThemeStyle, addCustomStyle } from '@/util/theme'
 import Recent from '@/components/recent/index.vue'
 import EditorWithTabs from '@/components/editorWithTabs/index.vue'
 import TitleBar from '@/components/titleBar/index.vue'
@@ -188,9 +188,14 @@ onUnmounted(() => {
 })
 
 onMounted(async () => {
-  if (window.marktext?.initialState) {
-    preferencesStore.SET_USER_PREFERENCE(window.marktext.initialState)
-  }
+  const initial = window.marktext?.initialState
+  if (initial) preferencesStore.SET_USER_PREFERENCE(initial)
+  addStyles({
+    theme: initial?.theme ?? DEFAULT_STYLE.theme,
+    codeFontFamily: initial?.codeFontFamily ?? DEFAULT_STYLE.codeFontFamily,
+    codeFontSize: initial?.codeFontSize ?? DEFAULT_STYLE.codeFontSize,
+    hideScrollbar: initial?.hideScrollbar ?? DEFAULT_STYLE.hideScrollbar
+  })
 
   mainStore.LISTEN_WIN_STATUS()
   await commandCenterStore.LISTEN_COMMAND_CENTER_BUS()
@@ -232,20 +237,6 @@ onMounted(async () => {
   stopWindowSession = await startWindowSession()
 
   setupDragDropHandler()
-
-  nextTick(() => {
-    // `initialState` from bootstrap carries nullable URL params (string|null);
-    // `addStyles` requires non-null `theme` / `codeFontFamily` strings.
-    // Coalesce against DEFAULT_STYLE for every nullable field.
-    const init = window.marktext?.initialState
-    const style: AddStylesOptions = {
-      theme: init?.theme ?? DEFAULT_STYLE.theme,
-      codeFontFamily: init?.codeFontFamily ?? DEFAULT_STYLE.codeFontFamily,
-      codeFontSize: init?.codeFontSize ?? DEFAULT_STYLE.codeFontSize,
-      hideScrollbar: init?.hideScrollbar ?? DEFAULT_STYLE.hideScrollbar
-    }
-    addStyles(style)
-  })
 })
 </script>
 

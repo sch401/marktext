@@ -291,6 +291,8 @@ class WindowSession {
     const active = files.find((file) => file.id === activeId) ?? files[0]
     if (active) this._editor.UPDATE_CURRENT_FILE(active)
     this._main.SET_INITIALIZED()
+    // Mount the active editor before the main process reveals the window.
+    await nextTick()
     window.electron.ipcRenderer.send('mt::window-initialized')
     window.electron.ipcRenderer.send('mt::project-renderer-ready')
     this._layout.DISPATCH_LAYOUT_MENU_ITEMS()
@@ -300,9 +302,11 @@ class WindowSession {
       typewriter: this._preferences.typewriter
     })
     this._initializing = false
-    this._pendingRestore = active ? { id: active.id, capture: null } : null
-    await nextTick()
-    await this._restoreActiveView()
+    // Muya already placed the initial caret. A synthetic offset restore rebuilds the entire document twice.
+    if (active?.viewState) {
+      this._pendingRestore = { id: active.id, capture: null }
+      await this._restoreActiveView()
+    }
     if (initialized.startupWarning)
       notice.notify({
         title: t('sideBar.tree.unavailableFolder'),
