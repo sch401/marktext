@@ -236,7 +236,10 @@ class WindowManager extends TypedEmitter<WindowManagerEvents> {
         } else {
           const len = filePathScores.length
           for (let i = 0; i < len; ++i) {
-            if (filePathScores[i].score !== -1 && filePathScores[i].score < scores[i].score) {
+            const previous = filePathScores[i].score
+            const next = scores[i].score
+            // An already open document wins over any directory match.
+            if (previous !== -1 && (next === -1 || next > previous)) {
               filePathScores[i] = scores[i]
             }
           }
@@ -245,16 +248,11 @@ class WindowManager extends TypedEmitter<WindowManagerEvents> {
     }
 
     const buf: { windowId: number | null; fileList: string[] }[] = []
-    const len = filePathScores!.length
+    if (!filePathScores) return [{ windowId: null, fileList }]
+    const len = filePathScores.length
     for (let i = 0; i < len; ++i) {
-      const { id, score } = filePathScores![i]
-      let windowId = id
-
-      if (score === -1) {
-        continue
-      } else if (score === 0) {
-        windowId = lastActiveEditorId
-      }
+      const { id, score } = filePathScores[i]
+      const windowId = score === 0 ? lastActiveEditorId : id
 
       let item = buf.find((w) => w.windowId === windowId)
       if (!item) {

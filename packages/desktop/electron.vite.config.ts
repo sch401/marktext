@@ -21,7 +21,7 @@ export default defineConfig({
     },
     define: {
       MARKTEXT_VERSION: JSON.stringify(packageJson.version),
-      MARKTEXT_VERSION_STRING: JSON.stringify(`v${packageJson.version}`)
+      MARKTEXT_VERSION_STRING: JSON.stringify(`v${packageJson.version} Optimized`)
     },
     resolve: {
       alias: {

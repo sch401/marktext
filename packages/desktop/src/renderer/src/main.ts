@@ -5,9 +5,42 @@ import axios from './axios'
 import pinia from './store'
 import './assets/symbolIcon'
 
-import ElementPlus from 'element-plus'
-import 'element-plus/dist/index.css'
-import en from 'element-plus/es/locale/lang/en'
+import {
+  ElButton,
+  ElCol,
+  ElDialog,
+  ElDivider,
+  ElForm,
+  ElFormItem,
+  ElIcon,
+  ElInputNumber,
+  ElPopover,
+  ElRow,
+  ElSwitch,
+  ElTabPane,
+  ElTabs,
+  ElText,
+  ElTooltip,
+  ElTree
+} from 'element-plus'
+import 'element-plus/es/components/button/style/css'
+import 'element-plus/es/components/col/style/css'
+import 'element-plus/es/components/dialog/style/css'
+import 'element-plus/es/components/divider/style/css'
+import 'element-plus/es/components/form/style/css'
+import 'element-plus/es/components/form-item/style/css'
+import 'element-plus/es/components/icon/style/css'
+import 'element-plus/es/components/input-number/style/css'
+import 'element-plus/es/components/popover/style/css'
+import 'element-plus/es/components/row/style/css'
+import 'element-plus/es/components/switch/style/css'
+import 'element-plus/es/components/tab-pane/style/css'
+import 'element-plus/es/components/tabs/style/css'
+import 'element-plus/es/components/text/style/css'
+import 'element-plus/es/components/tooltip/style/css'
+import 'element-plus/es/components/tree/style/css'
+import 'element-plus/es/components/notification/style/css'
+import 'element-plus/es/components/message-box/style/css'
 
 import i18nPlugin from './i18n'
 
@@ -25,9 +58,26 @@ bootstrapRenderer()
 
 const app: App<Element> = createApp(Main)
 
-app.use(ElementPlus, {
-  locale: en
-})
+for (const [name, component] of Object.entries({
+  ElButton,
+  ElCol,
+  ElDialog,
+  ElDivider,
+  ElForm,
+  ElFormItem,
+  ElIcon,
+  ElInputNumber,
+  ElPopover,
+  ElRow,
+  ElSwitch,
+  ElTabPane,
+  ElTabs,
+  ElText,
+  ElTooltip,
+  ElTree
+})) {
+  app.component(name, component)
+}
 
 const envType = window.marktext?.env?.type as string | undefined
 

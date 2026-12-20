@@ -67,6 +67,8 @@ class AppMenu {
   private readonly _preferences: Preference
   private readonly _keybindings: Keybindings
   private readonly _recentDocuments: RecentDocumentsStore
+  private _menuPaths: string[] = []
+  private _recentGeneration = 0
   public readonly RECENTS_PATH: string
   public readonly isOsxOrWindows: boolean
   public activeWindowId: number
@@ -82,16 +84,31 @@ class AppMenu {
     this.activeWindowId = -1
     this.windowMenus = new Map()
 
-    this._initializeLanguage()
-
     this._listenForIpcMain()
   }
 
   addRecentlyUsedDocument(filePath: string): void {
-    if (this.isOsxOrWindows) app.addRecentDocument(filePath)
+    this.addRecentPaths([filePath])
+  }
 
-    const documents = this._recentDocuments.add(filePath)
-    this.updateAppMenu(documents.map((document) => document.pathname))
+  addRecentPaths(paths: string[]): void {
+    const changed = this._recentDocuments.remember(paths)
+    if (!changed && this._menuPaths[0] === paths[paths.length - 1]) return
+    if (this.isOsxOrWindows) {
+      for (const file of paths) app.addRecentDocument(file)
+    }
+    this.refreshRecentPaths()
+  }
+
+  refreshRecentPaths(): void {
+    const generation = ++this._recentGeneration
+    void this._recentDocuments.available().then(documents => {
+      if (generation !== this._recentGeneration) return
+      const paths = documents.map(document => document.pathname)
+      if (paths.length === this._menuPaths.length && paths.every((file, i) => file === this._menuPaths[i]))
+        return
+      this.updateAppMenu(paths)
+    }).catch(error => log.warn('Cannot load recent files', error))
   }
 
   relocateRecentlyUsedDocuments(move: ResourceMove): void {
@@ -109,7 +126,7 @@ class AppMenu {
   }
 
   getRecentlyUsedDocuments(): string[] {
-    return this.getRecentDocuments().map((document) => document.pathname)
+    return [...this._menuPaths]
   }
 
   clearRecentlyUsedDocuments(): void {
@@ -208,7 +225,10 @@ class AppMenu {
   }
 
   updateAppMenu(recentUsedDocuments?: string[]): void {
-    if (!recentUsedDocuments) {
+    if (recentUsedDocuments) {
+      this._recentGeneration++
+      this._menuPaths = recentUsedDocuments
+    } else {
       recentUsedDocuments = this.getRecentlyUsedDocuments()
     }
 
@@ -390,18 +410,6 @@ class AppMenu {
     }
   }
 
-  async _initializeLanguage(): Promise<void> {
-    try {
-      const currentLanguage = this._preferences.getItem<string>('language')
-      if (currentLanguage) {
-        setLanguage(currentLanguage)
-        log.info(`Main process language initialized to: ${currentLanguage}`)
-      }
-    } catch (error) {
-      log.error('Failed to initialize main process language:', error)
-    }
-  }
-
   _listenForIpcMain(): void {
     ipcMain.on('mt::update-document-mode', (event, readOnly: boolean, hasDocument = true) => {
       const win = BrowserWindow.fromWebContents(event.sender)
@@ -413,7 +421,7 @@ class AppMenu {
     ipcMain.on('mt::add-recently-used-document', (_e, pathname: string) => {
       this.addRecentlyUsedDocument(pathname)
     })
-    ipcMain.handle('mt::get-recently-used-documents', () => this.getRecentDocuments())
+    ipcMain.handle('mt::get-recently-used-documents', () => this._recentDocuments.available())
     ipcMain.on('mt::remove-recently-used-document', (_e, pathname: string) => {
       this.removeRecentlyUsedDocument(pathname)
     })

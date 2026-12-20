@@ -22,6 +22,30 @@ export class RecentDocumentsStore {
     this.storagePath = storagePath
   }
 
+  remember(paths: string[]): boolean {
+    const previous = this._readPaths()
+    const next = [...new Set([...paths].reverse().concat(previous))]
+    if (next.length === previous.length && next.every((value, i) => value === previous[i]))
+      return false
+    this._writePaths(next)
+    return true
+  }
+
+  async available(): Promise<RecentDocument[]> {
+    const paths = [...new Set(this._readPaths().filter(Boolean))]
+    const documents: RecentDocument[] = []
+    // Limit concurrent stats so a long history does not starve editor file IO.
+    for (let offset = 0; offset < paths.length; offset += 4) {
+      const chunk = paths.slice(offset, offset + 4)
+      const stats = await Promise.all(chunk.map(file => fs.promises.stat(file).catch(() => null)))
+      for (const [index, stat] of stats.entries()) {
+        if (stat?.isFile() || stat?.isDirectory())
+          documents.push({ pathname: chunk[index], isDirectory: stat.isDirectory() })
+      }
+    }
+    return documents
+  }
+
   read(): RecentDocument[] {
     const { documents, keptPaths, changed } = this._prune()
 

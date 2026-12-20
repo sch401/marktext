@@ -30,6 +30,7 @@ class EditorWindow extends BaseWindow {
   private readonly _openedFiles: string[] = []
   public readonly sessionStateId: string
   public sessionReady: Promise<void> = Promise.resolve()
+  public pendingBringToFront = false
 
   constructor(accessor: Accessor, private _preparedSession?: PreparedSessionWindow) {
     super(accessor)
@@ -94,7 +95,10 @@ class EditorWindow extends BaseWindow {
       prepared.snapshot.id = this.sessionStateId
       return host.bindEditor(this, prepared)
     })
-    void this.sessionReady.catch(error => host.report(error, this.sessionStateId))
+    void this.sessionReady.catch(error => {
+      host.report(error, this.sessionStateId)
+      host.cleanupFailedEditor(this)
+    })
 
     if (spellcheckerEnabled && !isOsx) {
       try {
@@ -219,7 +223,11 @@ class EditorWindow extends BaseWindow {
 
   override bringToFront(): void {
     const host = this._accessor.sessionHost
-    if (!host.isRendererInitialized(this.sessionStateId)) return
+    if (!host.isRendererInitialized(this.sessionStateId)) {
+      this.pendingBringToFront = true
+      return
+    }
+    this.pendingBringToFront = false
     super.bringToFront()
   }
 
@@ -302,17 +310,18 @@ class EditorWindow extends BaseWindow {
   getCandidateScores(fileList: string[]): CandidateScore[] {
     const { _openedFiles, id } = this
     const buf: CandidateScore[] = []
+    const opened = _openedFiles.map(resolveExistingPath)
     for (const inputPath of fileList) {
       const pathname = resolveExistingPath(inputPath)
       let score = 0
-      if (_openedFiles.some((p) => resolveExistingPath(p) === pathname)) {
+      if (opened.includes(pathname)) {
         score = -1
       } else {
         if (this.projectRoots.roots.some(root => isChildOfDirectory(root.key, pathname))) {
           score += 5
         }
-        for (const item of _openedFiles) {
-          if (isChildOfDirectory(path.dirname(resolveExistingPath(item)), pathname)) {
+        for (const item of opened) {
+          if (isChildOfDirectory(path.dirname(item), pathname)) {
             score += 1
           }
         }

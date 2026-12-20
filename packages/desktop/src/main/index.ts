@@ -91,7 +91,7 @@ registerSandboxIpcHandlers({
   }
 })
 
-electronApp.setAppUserModelId('com.electron.marktext')
+electronApp.setAppUserModelId('local.marktext.optimized')
 
 app.on('browser-window-created', (_, window) => {
   optimizer.watchWindowShortcuts(window)

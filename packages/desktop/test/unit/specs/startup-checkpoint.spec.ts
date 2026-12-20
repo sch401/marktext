@@ -100,6 +100,20 @@ const setup = async(recoveryHooks: StorageHooks = {}, metadataHooks: StorageHook
 }
 
 describe('durable document checkpoints', () => {
+  it('reuses the committed startup geometry for binding and renderer initialization', async() => {
+    const f = await setup()
+    const flush = () => f.service.flush(f.window.id, f.context.contextToken)
+    await f.service.commitState(state => state)
+    expect((await flush()).status).toBe('persisted')
+    expect((await flush()).status).toBe('persisted')
+    expect(f.writes).toEqual(['metadata'])
+    f.fail('metadata')
+    expect((await f.service.checkpoint(f.window.id, f.request(1))).status).toBe('failed')
+    f.fail(null)
+    expect((await flush()).status).toBe('persisted')
+    expect(f.writes).toEqual(['metadata', 'body', 'metadata', 'body', 'metadata'])
+  })
+
   it('persists self-contained contents before referencing metadata and does not leak bodies into metadata', async() => {
     const f = await setup()
     expect(await f.service.checkpoint(f.window.id, f.request(1))).toMatchObject({

@@ -1158,6 +1158,11 @@ export const useEditorStore = defineStore('editor', {
       scheduleWindowCheckpoint()
     },
 
+    CANCEL_AUTO_SAVES(): void {
+      for (const timer of autoSaveTimers.values()) clearTimeout(timer)
+      autoSaveTimers.clear()
+    },
+
     HANDLE_AUTO_SAVE({ id, pathname }: AutoSavePayload): void {
       if (!id || !pathname) {
         throw new Error('HANDLE_AUTO_SAVE: Invalid tab.')
@@ -1174,6 +1179,7 @@ export const useEditorStore = defineStore('editor', {
 
       const timer = setTimeout(() => {
         autoSaveTimers.delete(id)
+        if (!preferencesStore.autoSave) return
 
         const tab = this.tabs.find((t) => t.id === id)
         if (tab && !tab.isSaved && !tab.readOnly && !tab.modeChanging && !tab.diskConflict) {
@@ -1294,6 +1300,15 @@ export const useEditorStore = defineStore('editor', {
       })
     },
 
+    MARK_FORMAT_CHANGED(): void {
+      const file = this.currentFile
+      if (!file) return
+      file.isSaved = false
+      file.isPreview = false
+      if (file.pathname && usePreferencesStore().autoSave) this.HANDLE_AUTO_SAVE(file)
+      scheduleWindowCheckpoint()
+    },
+
     SET_LINE_ENDING(lineEnding: LineEnding | string): void {
       if (this.currentFile?.readOnly || this.currentFile?.modeChanging) return
       if (!this.currentFile) return
@@ -1301,9 +1316,8 @@ export const useEditorStore = defineStore('editor', {
       if (lineEnding !== oldLineEnding) {
         this.currentFile.lineEnding = lineEnding
         this.currentFile.adjustLineEndingOnSave = lineEnding !== 'lf'
-        this.currentFile.isSaved = true
+        this.MARK_FORMAT_CHANGED()
         this.UPDATE_LINE_ENDING_MENU()
-        scheduleWindowCheckpoint()
       }
     },
 
@@ -1324,8 +1338,7 @@ export const useEditorStore = defineStore('editor', {
         if (encoding !== encodingName) {
           this.currentFile.encoding.encoding = encodingName as string
           this.currentFile.encoding.isBom = false
-          this.currentFile.isSaved = true
-          scheduleWindowCheckpoint()
+          this.MARK_FORMAT_CHANGED()
         }
       })
     },
@@ -1337,8 +1350,8 @@ export const useEditorStore = defineStore('editor', {
         const { trimTrailingNewline } = this.currentFile
         if (trimTrailingNewline !== value) {
           this.currentFile.trimTrailingNewline = value as number
-          this.currentFile.isSaved = true
-          scheduleWindowCheckpoint()
+          this.currentFile.markdown = adjustTrailingNewlines(this.currentFile.markdown, value as number)
+          this.MARK_FORMAT_CHANGED()
         }
       })
     },

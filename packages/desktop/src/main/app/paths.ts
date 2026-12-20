@@ -1,3 +1,4 @@
+import path from 'node:path'
 import { app } from 'electron'
 import EnvPaths from 'common/envPaths'
 import { ensureDirSync } from 'common/filesystem'
@@ -10,18 +11,19 @@ class AppPaths extends EnvPaths {
    */
   constructor(userDataPath: string = '') {
     if (!userDataPath) {
-      userDataPath = app.getPath('userData')
+      userDataPath = path.join(app.getPath('appData'), 'MarkText Optimized')
     }
 
     super(userDataPath)
+    ensureDirSync(userDataPath)
 
     // Changing the user data directory is only allowed during application bootstrap.
     app.setPath('userData', this.electronUserDataPath)
+    app.setPath('sessionData', this.electronUserDataPath)
   }
 }
 
 export const ensureAppDirectoriesSync = (paths: AppPaths): void => {
-  ensureDirSync(paths.userDataPath)
   ensureDirSync(paths.logPath)
   // TODO(sessions): enable this...
   // ensureDirSync(paths.electronUserDataPath)
